@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { login, register } from '../shared/api/auth'
 import type { CurrentUser, UserRole } from '../shared/api/auth'
+import { resetPrivateQueriesForUserSwitch } from '../shared/auth/sessionCleanup'
 
 type Mode = 'login' | 'register'
 
@@ -20,7 +21,7 @@ export function AuthPage() {
       ? login(email, password)
       : register(email, password, role),
     onSuccess: (user: CurrentUser) => {
-      queryClient.setQueryData(['current-user'], user)
+      resetPrivateQueriesForUserSwitch(queryClient, user)
       navigate(user.role === 'Candidate' ? '/vacancies' : '/')
     },
   })

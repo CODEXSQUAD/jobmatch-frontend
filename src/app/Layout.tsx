@@ -1,7 +1,8 @@
 import { Box, Button, Chip, Container, Stack, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { getCurrentUser, logout } from '../shared/api/auth'
+import { clearPrivateSessionCache, isProtectedPath } from '../shared/auth/sessionCleanup'
 
 const links = [
   { to: '/', label: 'Главная' },
@@ -11,6 +12,8 @@ const links = [
 
 export function Layout() {
   const queryClient = useQueryClient()
+  const location = useLocation()
+  const navigate = useNavigate()
   const currentUser = useQuery({
     queryKey: ['current-user'],
     queryFn: getCurrentUser,
@@ -19,7 +22,12 @@ export function Layout() {
   })
   const signOut = useMutation({
     mutationFn: logout,
-    onSuccess: () => queryClient.setQueryData(['current-user'], null),
+    onSuccess: () => {
+      clearPrivateSessionCache(queryClient)
+      if (isProtectedPath(location.pathname)) {
+        navigate('/auth', { replace: true })
+      }
+    },
   })
 
   return (
@@ -53,7 +61,7 @@ export function Layout() {
         </Container>
       </Box>
       <Container component="main" id="main-content" tabIndex={-1} maxWidth="lg" sx={{ flex: 1, py: { xs: 4, md: 7 } }}>
-        <Outlet />
+        <Outlet key={currentUser.data?.id ?? 'guest'} />
       </Container>
       <Container component="footer" maxWidth="lg" sx={{ py: 3, borderTop: '1px solid #e0e6df', display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
         <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>JobMatch · Поиск работы с осознанным выбором</Typography>
