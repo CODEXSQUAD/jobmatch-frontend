@@ -31,6 +31,7 @@ export type ResumeSnapshot = {
 export type JobApplication = {
   id: string
   vacancyId: string
+  vacancyTitle: string
   status: ApplicationStatus
   coverLetter: string | null
   resumeSnapshot: ResumeSnapshot

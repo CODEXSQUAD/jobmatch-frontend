@@ -1,11 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { applyToVacancy, createApplicationAttempt, getVacancyApplications, normalizeResumeSnapshot, updateApplicationStatus } from '../src/shared/api/applications'
+import {
+  applyToVacancy,
+  createApplicationAttempt,
+  getMyApplications,
+  getMyCredits,
+  getVacancyApplications,
+  normalizeResumeSnapshot,
+  updateApplicationStatus,
+  withdrawApplication,
+} from '../src/shared/api/applications'
 
 afterEach(() => vi.unstubAllGlobals())
 
 const application = {
   id: 'application-1',
   vacancyId: 'vacancy-1',
+  vacancyTitle: 'Backend-разработчик',
   status: 'Submitted',
   coverLetter: 'Полный текст сопроводительного письма',
   snapshotVersion: 1,
@@ -22,7 +32,7 @@ const application = {
   },
 }
 
-describe('resume snapshots', () => {
+describe('applications API', () => {
   it('keeps the current camelCase contract including nested fields', () => {
     const snapshot = normalizeResumeSnapshot({
       fullName: 'Новый кандидат',
@@ -88,6 +98,38 @@ describe('resume snapshots', () => {
       '/api/employer/applications/application-1/status',
       expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ status: 'Invited' }) }),
     )
+  })
+
+  it('keeps the vacancy title in the candidate applications list', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json([application]))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await getMyApplications()
+
+    expect(result[0].vacancyTitle).toBe('Backend-разработчик')
+    expect(fetchMock).toHaveBeenCalledWith('/api/applications/me', expect.objectContaining({ cache: 'no-store' }))
+  })
+
+  it('returns the updated card after withdrawing an application', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ ...application, status: 'Withdrawn' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await withdrawApplication('application-1')
+
+    expect(result).toMatchObject({ id: 'application-1', vacancyTitle: 'Backend-разработчик', status: 'Withdrawn' })
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/applications/application-1/withdraw',
+      expect.objectContaining({ method: 'POST' }),
+    )
+  })
+
+  it('loads the current daily application balance', async () => {
+    const balance = { periodDate: '2026-12-15', balance: 3, dailyLimit: 5 }
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(balance))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(getMyCredits()).resolves.toEqual(balance)
+    expect(fetchMock).toHaveBeenCalledWith('/api/credits/me', expect.objectContaining({ cache: 'no-store' }))
   })
 })
 
