@@ -3,6 +3,7 @@ import { Layout } from './Layout'
 import { RequireRole } from './RequireRole'
 import { HomePage } from '../pages/HomePage'
 import { VacanciesPage } from '../pages/VacanciesPage'
+import { VacancyDetailsPage } from '../pages/VacancyDetailsPage'
 import { HealthPage } from '../pages/HealthPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { AuthPage } from '../pages/AuthPage'
@@ -18,6 +19,7 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="vacancies" element={<VacanciesPage />} />
+        <Route path="vacancies/:vacancyId" element={<VacancyDetailsPage />} />
         <Route path="system" element={<HealthPage />} />
         <Route path="auth" element={<AuthPage />} />
         <Route element={<RequireRole role="Candidate" />}>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Alert, Box, Button, Chip, CircularProgress, Pagination, Paper, Stack, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import { getVacancies } from '../shared/api/vacancies'
 import type { VacancySummary, WorkFormat } from '../shared/api/vacancies'
 import { applyToVacancy, getMyCredits } from '../shared/api/applications'
@@ -66,11 +67,14 @@ export function VacanciesPage() {
                 <Typography sx={{ mb: 1 }}>{salary(vacancy)}</Typography>
                 <Typography color="text.secondary" sx={{ mb: 2 }}>{vacancy.company.name} · {vacancy.city}</Typography>
                 <Chip label={formats[vacancy.workFormat]} size="small" variant="outlined" />
-                {currentUser?.role === 'Candidate' && (
-                  <Button sx={{ mt: 2, display: 'block' }} variant="contained" onClick={() => apply.mutate(vacancy.id)} disabled={apply.isPending && apply.variables === vacancy.id}>
-                    {apply.isPending && apply.variables === vacancy.id ? 'Отправляем…' : 'Откликнуться'}
-                  </Button>
-                )}
+                <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 2, flexWrap: 'wrap' }}>
+                  <Button component={Link} to={`/vacancies/${vacancy.id}`} variant="outlined">Подробнее</Button>
+                  {currentUser?.role === 'Candidate' && (
+                    <Button variant="contained" onClick={() => apply.mutate(vacancy.id)} disabled={apply.isPending && apply.variables === vacancy.id}>
+                      {apply.isPending && apply.variables === vacancy.id ? 'Отправляем…' : 'Откликнуться'}
+                    </Button>
+                  )}
+                </Stack>
               </Paper>
             ))}
           </Stack>
