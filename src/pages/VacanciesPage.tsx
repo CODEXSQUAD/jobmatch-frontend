@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { getVacancies } from '../shared/api/vacancies'
 import type { VacancySummary, WorkFormat } from '../shared/api/vacancies'
-import { applyToVacancy, getMyCredits } from '../shared/api/applications'
+import { getMyCredits } from '../shared/api/applications'
 import type { CurrentUser } from '../shared/api/auth'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 
 const formats: Record<WorkFormat, string> = { Office: 'Офис', Remote: 'Удалённо', Hybrid: 'Гибрид' }
 const money = new Intl.NumberFormat('ru-RU')
@@ -35,13 +35,6 @@ export function VacanciesPage() {
   const credits = useQuery({
     queryKey: ['credits'], queryFn: getMyCredits, enabled: currentUser?.role === 'Candidate', retry: false,
   })
-  const apply = useMutation({
-    mutationFn: (vacancyId: string) => applyToVacancy(vacancyId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['credits'] })
-      void queryClient.invalidateQueries({ queryKey: ['applications'] })
-    },
-  })
   const filtersActive = Boolean(q.trim() || city.trim() || workFormat)
   const resetFilters = () => {
     setQ('')
@@ -55,8 +48,6 @@ export function VacanciesPage() {
       <Typography variant="h1">Вакансии</Typography>
       <Typography color="text.secondary">Опубликованные вакансии работодателей. В учебном окружении используются вымышленные компании и предложения.</Typography>
       {credits.data && <Alert severity="info">Осталось откликов сегодня: {credits.data.balance} из {credits.data.dailyLimit}</Alert>}
-      {apply.isSuccess && <Alert severity="success">Отклик отправлен. Работодатель увидит снимок текущего резюме.</Alert>}
-      {apply.isError && <Alert severity="error">{apply.error.message}</Alert>}
       <Paper component="section" aria-label="Поиск и фильтры вакансий" variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '2fr 1fr 1fr auto' }, gap: 2, alignItems: 'start' }}>
           <TextField label="Поиск по названию" value={q} onChange={event => { setQ(event.target.value); setPage(1) }}
@@ -96,11 +87,6 @@ export function VacanciesPage() {
                 <Chip label={formats[vacancy.workFormat]} size="small" variant="outlined" />
                 <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 2, flexWrap: 'wrap' }}>
                   <Button component={Link} to={`/vacancies/${vacancy.id}`} variant="outlined">Подробнее</Button>
-                  {currentUser?.role === 'Candidate' && (
-                    <Button variant="contained" onClick={() => apply.mutate(vacancy.id)} disabled={apply.isPending && apply.variables === vacancy.id}>
-                      {apply.isPending && apply.variables === vacancy.id ? 'Отправляем…' : 'Откликнуться'}
-                    </Button>
-                  )}
                 </Stack>
               </Paper>
             ))}

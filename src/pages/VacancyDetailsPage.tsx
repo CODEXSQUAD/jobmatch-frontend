@@ -1,8 +1,10 @@
-import { Alert, Box, Button, Chip, CircularProgress, Divider, Paper, Stack, Typography } from '@mui/material'
+import { useRef, useState } from 'react'
+import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Paper, Stack, TextField, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../shared/api/client'
-import { applyToVacancy } from '../shared/api/applications'
+import { applyToVacancy, createApplicationAttempt } from '../shared/api/applications'
+import type { ApplicationAttempt } from '../shared/api/applications'
 import { getCurrentUser } from '../shared/api/auth'
 import { getVacancy } from '../shared/api/vacancies'
 import type { VacancyDetails, WorkFormat } from '../shared/api/vacancies'
@@ -20,6 +22,10 @@ function salary({ salaryFrom, salaryTo }: VacancyDetails) {
 export function VacancyDetailsPage() {
   const { vacancyId = '' } = useParams<{ vacancyId: string }>()
   const queryClient = useQueryClient()
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [coverLetter, setCoverLetter] = useState('')
+  const [attempt, setAttempt] = useState<ApplicationAttempt | null>(null)
+  const submissionInFlight = useRef(false)
   const vacancy = useQuery({
     queryKey: ['vacancy', vacancyId],
     queryFn: ({ signal }) => getVacancy(vacancyId, signal),
@@ -33,12 +39,48 @@ export function VacancyDetailsPage() {
     staleTime: 30_000,
   })
   const apply = useMutation({
-    mutationFn: () => applyToVacancy(vacancyId),
+    mutationFn: applyToVacancy,
     onSuccess: () => {
+      setDialogOpen(false)
       void queryClient.invalidateQueries({ queryKey: ['credits'] })
       void queryClient.invalidateQueries({ queryKey: ['applications'] })
     },
+    onSettled: () => { submissionInFlight.current = false },
   })
+
+  const openApplication = () => {
+    setCoverLetter('')
+    setAttempt(null)
+    apply.reset()
+    setDialogOpen(true)
+  }
+
+  const closeApplication = () => {
+    if (apply.isPending) return
+    setDialogOpen(false)
+    setAttempt(null)
+  }
+
+  const changeCoverLetter = (value: string) => {
+    setCoverLetter(value)
+    if (attempt) {
+      setAttempt(null)
+      apply.reset()
+    }
+  }
+
+  const submitApplication = () => {
+    if (submissionInFlight.current) return
+    const currentAttempt = attempt ?? createApplicationAttempt(vacancyId, coverLetter)
+    if (!attempt) setAttempt(currentAttempt)
+    submissionInFlight.current = true
+    apply.mutate(currentAttempt)
+  }
+
+  const applicationError = apply.error instanceof ApiError ? apply.error : null
+  const terminalError = applicationError?.code === 'resume_required'
+    || applicationError?.code === 'application_already_exists'
+    || applicationError?.code === 'credit_limit_exhausted'
 
   if (!vacancyId) {
     return (
@@ -99,13 +141,12 @@ export function VacancyDetailsPage() {
 
           <Divider />
           {apply.isSuccess && <Alert severity="success">Отклик отправлен. Работодатель увидит снимок текущего резюме.</Alert>}
-          {apply.isError && <Alert severity="error">{apply.error.message}</Alert>}
 
           {currentUser.isPending ? (
             <Typography color="text.secondary">Проверяем доступность отклика…</Typography>
           ) : currentUser.data?.role === 'Candidate' ? (
-            <Button variant="contained" size="large" onClick={() => apply.mutate()} disabled={apply.isPending || apply.isSuccess} sx={{ alignSelf: 'flex-start' }}>
-              {apply.isPending ? 'Отправляем…' : apply.isSuccess ? 'Отклик отправлен' : 'Откликнуться'}
+            <Button variant="contained" size="large" onClick={openApplication} disabled={apply.isSuccess} sx={{ alignSelf: 'flex-start' }}>
+              {apply.isSuccess ? 'Отклик отправлен' : 'Откликнуться'}
             </Button>
           ) : currentUser.data?.role === 'Employer' ? (
             <Alert severity="info">Откликаться на вакансии могут только пользователи с ролью соискателя.</Alert>
@@ -116,6 +157,42 @@ export function VacancyDetailsPage() {
           )}
         </Stack>
       </Paper>
+
+      <Dialog open={dialogOpen} onClose={closeApplication} fullWidth maxWidth="sm">
+        <Box component="form" onSubmit={event => { event.preventDefault(); submitApplication() }}>
+          <DialogTitle>Отклик на вакансию</DialogTitle>
+          <DialogContent>
+            <Stack spacing={2} sx={{ pt: 1 }}>
+              <Typography color="text.secondary">
+                Резюме будет отправлено работодателю в текущем виде. Сопроводительное письмо можно оставить пустым.
+              </Typography>
+              <TextField label="Сопроводительное письмо" multiline minRows={5} value={coverLetter}
+                onChange={event => changeCoverLetter(event.target.value)} disabled={apply.isPending}
+                slotProps={{ htmlInput: { maxLength: 4_000 } }} helperText={`${coverLetter.length} / 4000`} />
+              {apply.isError && (
+                <Alert severity="error">
+                  {apply.error.message}
+                  {(applicationError?.code === 'network_error' || applicationError?.code === 'timeout')
+                    && ' Повторите отправку: тот же ключ попытки уже сохранён.'}
+                </Alert>
+              )}
+              {applicationError?.code === 'resume_required' && (
+                <Button component={Link} to="/resume" onClick={closeApplication} sx={{ alignSelf: 'flex-start' }}>
+                  Перейти к резюме
+                </Button>
+              )}
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 3 }}>
+            <Button onClick={closeApplication} disabled={apply.isPending}>Отмена</Button>
+            {!terminalError && (
+              <Button type="submit" variant="contained" disabled={apply.isPending}>
+                {apply.isPending ? 'Отправляем…' : apply.isError ? 'Повторить отправку' : 'Отправить отклик'}
+              </Button>
+            )}
+          </DialogActions>
+        </Box>
+      </Dialog>
     </Stack>
   )
 }
