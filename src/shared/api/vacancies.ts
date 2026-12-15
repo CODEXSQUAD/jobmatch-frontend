@@ -31,6 +31,14 @@ export interface VacancyPage {
   totalPages: number
 }
 
+export interface VacancyQuery {
+  q?: string
+  city?: string
+  workFormat?: WorkFormat | ''
+  page: number
+  pageSize: number
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
@@ -64,8 +72,15 @@ function isVacancyDetails(value: unknown): value is VacancyDetails {
     && (details.publishedAt === null || typeof details.publishedAt === 'string')
 }
 
-export async function getVacancies(page: number, signal?: AbortSignal): Promise<VacancyPage> {
-  const query = new URLSearchParams({ page: String(page), pageSize: '3' })
+export async function getVacancies(filters: VacancyQuery, signal?: AbortSignal): Promise<VacancyPage> {
+  const query = new URLSearchParams()
+  const q = filters.q?.trim()
+  const city = filters.city?.trim()
+  if (q) query.set('q', q)
+  if (city) query.set('city', city)
+  if (filters.workFormat) query.set('workFormat', filters.workFormat)
+  query.set('page', String(filters.page))
+  query.set('pageSize', String(filters.pageSize))
   const data = await requestJson<unknown>(`/api/vacancies?${query}`, { signal })
   if (!isRecord(data) || !Array.isArray(data.items) || !data.items.every(isVacancySummary)
     || !['page', 'pageSize', 'totalCount', 'totalPages'].every(key => Number.isInteger(data[key]))
