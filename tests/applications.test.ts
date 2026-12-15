@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getMyApplications, getMyCredits, getVacancyApplications, normalizeResumeSnapshot, updateApplicationStatus, withdrawApplication } from '../src/shared/api/applications'
+import {
+  applyToVacancy,
+  createApplicationAttempt,
+  getMyApplications,
+  getMyCredits,
+  getVacancyApplications,
+  normalizeResumeSnapshot,
+  updateApplicationStatus,
+  withdrawApplication,
+} from '../src/shared/api/applications'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -121,5 +130,59 @@ describe('applications API', () => {
 
     await expect(getMyCredits()).resolves.toEqual(balance)
     expect(fetchMock).toHaveBeenCalledWith('/api/credits/me', expect.objectContaining({ cache: 'no-store' }))
+  })
+})
+
+describe('candidate applications', () => {
+  it('normalizes an empty optional cover letter to null', () => {
+    vi.stubGlobal('crypto', { randomUUID: vi.fn().mockReturnValue('empty-letter-attempt') })
+
+    expect(createApplicationAttempt('vacancy-1', '   ')).toEqual({
+      vacancyId: 'vacancy-1',
+      coverLetter: null,
+      idempotencyKey: 'empty-letter-attempt',
+    })
+  })
+
+  it('sends an optional cover letter with the attempt idempotency key', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(application))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await applyToVacancy({
+      vacancyId: 'vacancy-1',
+      coverLetter: 'Хочу присоединиться к команде',
+      idempotencyKey: 'application-attempt-1',
+    })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/vacancies/vacancy-1/applications',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.any(Headers),
+        body: JSON.stringify({ coverLetter: 'Хочу присоединиться к команде' }),
+      }),
+    )
+    const options = fetchMock.mock.calls[0][1] as RequestInit
+    expect(new Headers(options.headers).get('Idempotency-Key')).toBe('application-attempt-1')
+  })
+
+  it('reuses the same idempotency key when a network failure is retried', async () => {
+    const randomUUID = vi.fn().mockReturnValue('stable-attempt-key')
+    vi.stubGlobal('crypto', { randomUUID })
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new TypeError('Network unavailable'))
+      .mockResolvedValueOnce(Response.json(application))
+    vi.stubGlobal('fetch', fetchMock)
+    const attempt = createApplicationAttempt('vacancy-1', '  Письмо кандидата  ')
+
+    await expect(applyToVacancy(attempt)).rejects.toMatchObject({ code: 'network_error' })
+    await expect(applyToVacancy(attempt)).resolves.toMatchObject({ id: 'application-1' })
+
+    expect(randomUUID).toHaveBeenCalledTimes(1)
+    expect(attempt.coverLetter).toBe('Письмо кандидата')
+    const keys = fetchMock.mock.calls.map(([, options]) => new Headers((options as RequestInit).headers).get('Idempotency-Key'))
+    expect(keys).toEqual(['stable-attempt-key', 'stable-attempt-key'])
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ body: JSON.stringify({ coverLetter: 'Письмо кандидата' }) })
+    expect(fetchMock.mock.calls[1][1]).toMatchObject({ body: JSON.stringify({ coverLetter: 'Письмо кандидата' }) })
   })
 })

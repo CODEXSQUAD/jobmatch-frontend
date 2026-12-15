@@ -41,6 +41,12 @@ export type JobApplication = {
 
 export type CreditBalance = { periodDate: string; balance: number; dailyLimit: number }
 
+export type ApplicationAttempt = {
+  vacancyId: string
+  coverLetter: string | null
+  idempotencyKey: string
+}
+
 type JsonObject = Record<string, unknown>
 type WireApplication = Omit<JobApplication, 'resumeSnapshot'> & { resumeSnapshot: unknown }
 
@@ -103,11 +109,19 @@ function normalizeApplication(application: WireApplication): JobApplication {
   return { ...application, resumeSnapshot: normalizeResumeSnapshot(application.resumeSnapshot) }
 }
 
-export function applyToVacancy(vacancyId: string, coverLetter: string | null = null) {
-  return requestJson<WireApplication>(`/api/vacancies/${vacancyId}/applications`, {
+export function createApplicationAttempt(vacancyId: string, coverLetter: string): ApplicationAttempt {
+  return {
+    vacancyId,
+    coverLetter: coverLetter.trim() || null,
+    idempotencyKey: crypto.randomUUID(),
+  }
+}
+
+export function applyToVacancy(attempt: ApplicationAttempt) {
+  return requestJson<WireApplication>(`/api/vacancies/${attempt.vacancyId}/applications`, {
     method: 'POST',
-    headers: { 'Idempotency-Key': crypto.randomUUID() },
-    body: JSON.stringify({ coverLetter }),
+    headers: { 'Idempotency-Key': attempt.idempotencyKey },
+    body: JSON.stringify({ coverLetter: attempt.coverLetter }),
   }).then(normalizeApplication)
 }
 
