@@ -1,15 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, requestJson } from '../src/shared/api/client'
-import { getHealth } from '../src/shared/api/health'
+import { requestJson } from '../src/shared/api/client'
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 
 describe('API client', () => {
-  it('uses the health contract path and same-origin credentials', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ status: 'ok' }))
+  it('uses same-origin credentials and returns parsed JSON', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ items: [] }))
     vi.stubGlobal('fetch', fetchMock)
-    await expect(getHealth()).resolves.toEqual({ status: 'ok' })
-    expect(fetchMock).toHaveBeenCalledWith('/health', expect.objectContaining({ credentials: 'same-origin', cache: 'no-store' }))
+    await expect(requestJson('/api/vacancies')).resolves.toEqual({ items: [] })
+    expect(fetchMock).toHaveBeenCalledWith('/api/vacancies', expect.objectContaining({ credentials: 'same-origin' }))
   })
 
   it('preserves the error message, code and HTTP status from the contract', async () => {
@@ -19,22 +18,17 @@ describe('API client', () => {
 
   it('handles an empty proxy error without showing success', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 500 })))
-    await expect(getHealth()).rejects.toMatchObject({ status: 500, message: expect.stringContaining('Проверьте запуск backend') })
+    await expect(requestJson('/api/vacancies')).rejects.toMatchObject({ status: 500, message: expect.stringContaining('Проверьте запуск backend') })
   })
 
   it('explains network failures', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-    await expect(getHealth()).rejects.toMatchObject({ code: 'network_error' })
+    await expect(requestJson('/api/vacancies')).rejects.toMatchObject({ code: 'network_error' })
   })
 
   it('rejects HTML from a misconfigured SPA fallback', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>app</html>', { status: 200 })))
-    await expect(getHealth()).rejects.toMatchObject({ code: 'invalid_response' })
-  })
-
-  it.each([null, {}, { status: 'error' }])('rejects an unexpected health payload: %j', async (body) => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body)))
-    await expect(getHealth()).rejects.toBeInstanceOf(ApiError)
+    await expect(requestJson('/api/vacancies')).rejects.toMatchObject({ code: 'invalid_response' })
   })
 
   it('accepts empty 204 responses', async () => {
@@ -47,7 +41,7 @@ describe('API client', () => {
     vi.stubGlobal('fetch', vi.fn((_path, options: RequestInit) => new Promise((_resolve, reject) => {
       options.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
     })))
-    const result = expect(requestJson('/health', { timeoutMs: 100 })).rejects.toMatchObject({ code: 'timeout' })
+    const result = expect(requestJson('/api/vacancies', { timeoutMs: 100 })).rejects.toMatchObject({ code: 'timeout' })
     await vi.advanceTimersByTimeAsync(100)
     await result
   })
@@ -57,7 +51,7 @@ describe('API client', () => {
     vi.stubGlobal('fetch', vi.fn((_path, options: RequestInit) => new Promise((_resolve, reject) => {
       options.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
     })))
-    const result = expect(requestJson('/health', { signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' })
+    const result = expect(requestJson('/api/vacancies', { signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' })
     controller.abort()
     await result
   })

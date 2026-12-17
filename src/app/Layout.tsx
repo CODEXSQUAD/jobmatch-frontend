@@ -7,7 +7,6 @@ import { clearPrivateSessionCache, isProtectedPath } from '../shared/auth/sessio
 const links = [
   { to: '/', label: 'Главная' },
   { to: '/vacancies', label: 'Вакансии' },
-  { to: '/system', label: 'Проверка API' },
 ]
 
 export function Layout() {
