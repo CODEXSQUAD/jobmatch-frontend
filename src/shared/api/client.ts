@@ -18,7 +18,7 @@ function isApiErrorBody(value: unknown): value is { message: string; code: strin
     && 'code' in value && typeof value.code === 'string'
 }
 
-/** Use contract paths, e.g. /health or /api/vacancies. Cookies stay same-origin. */
+/** Use contract paths, e.g. /api/vacancies. Cookies stay same-origin. */
 export async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { timeoutMs = 10_000, signal, ...init } = options
   const controller = new AbortController()

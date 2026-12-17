@@ -4,7 +4,6 @@ import { RequireRole } from './RequireRole'
 import { HomePage } from '../pages/HomePage'
 import { VacanciesPage } from '../pages/VacanciesPage'
 import { VacancyDetailsPage } from '../pages/VacancyDetailsPage'
-import { HealthPage } from '../pages/HealthPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { AuthPage } from '../pages/AuthPage'
 import { ResumePage } from '../pages/ResumePage'
@@ -20,7 +19,6 @@ export function App() {
         <Route index element={<HomePage />} />
         <Route path="vacancies" element={<VacanciesPage />} />
         <Route path="vacancies/:vacancyId" element={<VacancyDetailsPage />} />
-        <Route path="system" element={<HealthPage />} />
         <Route path="auth" element={<AuthPage />} />
         <Route element={<RequireRole role="Candidate" />}>
           <Route path="resume" element={<ResumePage />} />

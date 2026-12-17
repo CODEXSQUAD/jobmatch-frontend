@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { CurrentUser } from '../api/auth'
 
-const PUBLIC_QUERY_ROOTS = new Set(['current-user', 'vacancies', 'health'])
+const PUBLIC_QUERY_ROOTS = new Set(['current-user', 'vacancies'])
 const PROTECTED_PATH_PREFIXES = ['/resume', '/applications', '/company', '/employer']
 
 export function isProtectedPath(pathname: string): boolean {

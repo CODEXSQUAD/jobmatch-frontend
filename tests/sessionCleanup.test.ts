@@ -17,7 +17,6 @@ describe('session cleanup on logout and account switch', () => {
     queryClient.setQueryData(['employer-vacancies'], [{ id: 'vac-1' }])
     queryClient.setQueryData(['vacancy-applications', 'vac-1'], [{ id: 'app-1' }])
     queryClient.setQueryData(['vacancies', { page: 1 }], { items: [] })
-    queryClient.setQueryData(['health'], { status: 'ok' })
 
     clearPrivateSessionCache(queryClient)
 
@@ -29,7 +28,6 @@ describe('session cleanup on logout and account switch', () => {
     expect(queryClient.getQueryData(['employer-vacancies'])).toBeUndefined()
     expect(queryClient.getQueryData(['vacancy-applications', 'vac-1'])).toBeUndefined()
     expect(queryClient.getQueryData(['vacancies', { page: 1 }])).toEqual({ items: [] })
-    expect(queryClient.getQueryData(['health'])).toEqual({ status: 'ok' })
   })
 
   it('drops previous user private cache when another account signs in', () => {
@@ -55,6 +53,5 @@ describe('session cleanup on logout and account switch', () => {
     expect(isProtectedPath('/')).toBe(false)
     expect(isProtectedPath('/vacancies')).toBe(false)
     expect(isProtectedPath('/auth')).toBe(false)
-    expect(isProtectedPath('/system')).toBe(false)
   })
 })
