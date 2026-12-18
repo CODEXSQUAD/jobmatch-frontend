@@ -5,7 +5,7 @@ export function HomePage() {
   return (
     <Stack spacing={5}>
       <Box sx={{ maxWidth: 760 }}>
-        <Chip label="Знакомьтесь, JobMatch" size="small" sx={{ mb: 3, bgcolor: '#eaf1eb' }} />
+        <Chip label="Знакомьтесь, JobPlanet" size="small" sx={{ mb: 3, bgcolor: '#eaf1eb' }} />
         <Typography variant="h1" gutterBottom>Работа, которую<br />вы выбираете осознанно.</Typography>
         <Typography color="text.secondary" sx={{ fontSize: 19, lineHeight: 1.7, maxWidth: 630, mb: 3 }}>
           Сервис поиска работы с ограниченным количеством откликов. Выбирайте подходящие вакансии и знакомьте работодателя со своим опытом.
