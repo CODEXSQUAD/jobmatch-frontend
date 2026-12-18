@@ -34,7 +34,7 @@ export function Layout() {
       <a className="skip-link" href="#main-content">Перейти к содержимому</a>
       <Box component="header" sx={{ bgcolor: 'background.paper', borderBottom: '1px solid #e0e6df' }}>
         <Container maxWidth="lg" sx={{ py: 2, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
-          <Typography component={NavLink} to="/" sx={{ fontSize: 24, fontWeight: 750, color: 'primary.main', textDecoration: 'none', mr: 'auto' }}>JobMatch<span className="brand-dot">.</span></Typography>
+          <Typography component={NavLink} to="/" sx={{ fontSize: 24, fontWeight: 750, color: 'primary.main', textDecoration: 'none', mr: 'auto' }}>JobPlanet<span className="brand-dot">.</span></Typography>
           <Stack component="nav" aria-label="Основная навигация" direction="row" useFlexGap sx={{ gap: 0.5, flexWrap: 'wrap' }}>
             {links.map(({ to, label }) => (
               <Button key={to} component={NavLink} to={to} end sx={{ '&.active': { bgcolor: '#eaf1eb' } }}>{label}</Button>
@@ -70,7 +70,7 @@ export function Layout() {
         <Outlet key={currentUser.data?.id ?? 'guest'} />
       </Container>
       <Container component="footer" maxWidth="lg" sx={{ py: 3, borderTop: '1px solid #e0e6df', display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>JobMatch · Поиск работы с осознанным выбором</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>JobPlanet · Поиск работы с осознанным выбором</Typography>
         <Chip label="Учебный MVP" size="small" variant="outlined" />
       </Container>
     </Box>
