@@ -59,6 +59,13 @@ export function Layout() {
           </Stack>
         </Container>
       </Box>
+      <Box role="note" sx={{ bgcolor: '#fff8e1', borderBottom: '1px solid #f0d58c', color: '#5c4300' }}>
+        <Container maxWidth="lg" sx={{ py: 1 }}>
+          <Typography variant="body2" sx={{ textAlign: 'center', fontWeight: 500 }}>
+            Учебный демонстрационный стенд · Не вводите реальные персональные данные (ФИО, телефон, email) — используйте вымышленные значения.
+          </Typography>
+        </Container>
+      </Box>
       <Container component="main" id="main-content" tabIndex={-1} maxWidth="lg" sx={{ flex: 1, py: { xs: 4, md: 7 } }}>
         <Outlet key={currentUser.data?.id ?? 'guest'} />
       </Container>

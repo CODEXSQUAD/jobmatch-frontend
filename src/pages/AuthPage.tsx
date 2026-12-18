@@ -41,10 +41,15 @@ export function AuthPage() {
           <TextField label="Email" type="email" value={email} onChange={event => setEmail(event.target.value)} required autoComplete="email" />
           <TextField label="Пароль" type="password" value={password} onChange={event => setPassword(event.target.value)} required slotProps={{ htmlInput: { minLength: 8 } }} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} helperText={mode === 'register' ? 'Минимум 8 символов, цифра и специальный знак.' : undefined} />
           {mode === 'register' && (
-            <TextField select label="Роль" value={role} onChange={event => setRole(event.target.value as UserRole)}>
-              <MenuItem value="Candidate">Соискатель</MenuItem>
-              <MenuItem value="Employer">Работодатель</MenuItem>
-            </TextField>
+            <>
+              <TextField select label="Роль" value={role} onChange={event => setRole(event.target.value as UserRole)}>
+                <MenuItem value="Candidate">Соискатель</MenuItem>
+                <MenuItem value="Employer">Работодатель</MenuItem>
+              </TextField>
+              <Alert severity="warning">
+                Это учебный демо-стенд: не используйте реальные email и пароли, указывайте вымышленные данные.
+              </Alert>
+            </>
           )}
           {auth.isError && <Alert severity="error">{auth.error.message}</Alert>}
           <Button type="submit" variant="contained" size="large" disabled={auth.isPending || !email || password.length < 8}>
